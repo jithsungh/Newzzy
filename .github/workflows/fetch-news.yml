@@ -1,0 +1,21 @@
+name: Fetch news
+
+# The backend only fetches when /run-news-fetcher is called, and Render's
+# free instance sleeps when idle, so nothing ran it after May 2026.
+# Every 3 hours is ~120 newsdata.io requests a day, well under one free key.
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Wake the backend and run the fetcher
+        run: |
+          # The first request can take ~50s while the free instance starts.
+          curl --fail --silent --show-error --retry 5 --retry-delay 20 \
+            --retry-all-errors --max-time 120 \
+            https://newzzy-server-1.onrender.com/run-news-fetcher
