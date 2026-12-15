@@ -103,12 +103,13 @@ function ExplorePage() {
   };
 
   React.useEffect(() => {
-    setFilteredArticles([]); // Reset filtered articles on category change
-    setIsLoading(true);
     // Filter articles based on selected category
-    setFilteredArticles(getFilteredArticles());
-    // Reset loading when articles are available
-    if (filteredArticles.length > 0) {
+    const next = getFilteredArticles();
+    setFilteredArticles(next);
+    // Stop the loader once there is something to show. (This used to read
+    // the previous render's filteredArticles, which was still empty, so the
+    // loader never went away.)
+    if (next.length > 0) {
       setIsLoading(false);
     }
   }, [latestArticles, trendingArticles, selectedCategory]);
