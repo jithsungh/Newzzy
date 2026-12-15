@@ -50,7 +50,7 @@ const sendOtpEmail = async (toEmail, otp) => {
 
     const sendSmtpEmail = {
       to: [{ email: toEmail }],
-      sender: { name: "Jithsungh", email: "jithsungh@gmail.com" },
+      sender: { name: "Newzzy", email: "no-reply@jithsungh.tech" },
       subject: "Your OTP Code - Newzzy",
       htmlContent: `
           <html>
@@ -110,7 +110,7 @@ const sendPasswordResetOtpEmail = async (toEmail, otp) => {
 
     const sendSmtpEmail = {
       to: [{ email: toEmail }],
-      sender: { name: "Jithsungh", email: "jithsungh@gmail.com" },
+      sender: { name: "Newzzy", email: "no-reply@jithsungh.tech" },
       subject: "🔐 Password Reset OTP - Newzzy",
       htmlContent: `
           <html>
