@@ -1,8 +1,11 @@
 name: Fetch news
 
-# The backend only fetches when /run-news-fetcher is called, and Render's
-# free instance sleeps when idle, so nothing ran it after May 2026.
-# Every 3 hours is ~120 newsdata.io requests a day, well under one free key.
+# The fetcher (newzzy-server-1) only fetches when /run-news-fetcher is
+# called. It is a separate Render service on purpose: keyword extraction is
+# CPU work that would stall the API's requests on a free instance. It sleeps
+# between runs; this request wakes it, and its 30-day cleanup runs after
+# each fetch. Every 3 hours is ~120 newsdata.io requests a day.
+# A failed run makes GitHub email the repository owner.
 on:
   schedule:
     - cron: "17 */3 * * *"
@@ -13,9 +16,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Wake the backend and run the fetcher
+      - name: Wake the fetcher and start a fetch
+        env:
+          FETCH_SECRET: ${{ secrets.FETCH_SECRET }}
         run: |
-          # The first request can take ~50s while the free instance starts.
-          curl --fail --silent --show-error --retry 5 --retry-delay 20 \
-            --retry-all-errors --max-time 120 \
-            https://newzzy-server-1.onrender.com/run-news-fetcher
+          # The first request can take ~1 min while the instance starts.
+          # 202 = started; 409 = a run is already going (an earlier attempt
+          # here may have started it before timing out).
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+              --max-time 120 -H "Authorization: Bearer ${FETCH_SECRET}" \
+              https://newzzy-server-1.onrender.com/run-news-fetcher || true)
+            echo "attempt $attempt: HTTP $code"
+            case "$code" in
+              202|409) exit 0 ;;
+              401) echo "::error::FETCH_SECRET does not match the fetcher's"; exit 1 ;;
+            esac
+            sleep 20
+          done
+          echo "::error::The fetcher did not answer"
+          exit 1

@@ -6,6 +6,7 @@ const connectDB = require("./src/config/mongo.js");
 const apiKeyRoutes = require("./src/routes/apiKeys.js");
 const { fetchAndStoreNews } = require("./src/controllers/newsfetcher.js");
 const { cleanupOldArticles } = require("./src/controllers/cleanupOldArticles.js");
+const { requireFetchSecret } = require("./src/middleware/requireFetchSecret.js");
 // const authRoutes = require("./src/routes/auth");
 // const newsRoutes = require("./src/routes/api/news");
 
@@ -31,7 +32,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // API Routes
-app.use("/api/keys", apiKeyRoutes);
+app.use("/api/keys", requireFetchSecret, apiKeyRoutes);
 // app.use("/api", newsRoutes);
 // app.use("/auth", authRoutes);
 
@@ -39,20 +40,24 @@ app.get("/", (req, res) => {
   res.send(`server running on port....${process.env.PORT}`);
 });
 
-app.get("/run-news-fetcher", async (req, res) => {
+// Started by .github/workflows/fetch-news.yml every 3 hours. Answers at once
+// (the fetch takes minutes) and refuses a second run while one is going.
+let fetchRunning = false;
+app.get("/run-news-fetcher", requireFetchSecret, async (req, res) => {
+  if (fetchRunning) {
+    return res.status(409).send("A news fetch is already running");
+  }
+  fetchRunning = true;
+  res.status(202).send("News fetch started");
   try {
-    console.log("🔄 Running manual news fetch...");
-    res.status(200).send("✅ News fetched successfully");
+    console.log("🔄 Running news fetch...");
     await fetchAndStoreNews();
     console.log("✅ News fetch completed successfully");
-    try {
-      await cleanupOldArticles();
-    } catch (error) {
-      console.error("❌ Article cleanup failed:", error.message);
-    }
+    await cleanupOldArticles();
   } catch (error) {
-    console.error("❌ Error in manual news fetch:", error.message);
-    res.status(500).send("❌ News fetch failed");
+    console.error("❌ News fetch or cleanup failed:", error.message);
+  } finally {
+    fetchRunning = false;
   }
 });
 

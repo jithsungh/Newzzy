@@ -4,6 +4,8 @@ const cors = require("cors");
 
 const connectDB = require("./src/config/mongo.js");
 const { scheduleStreakReset } = require("./src/utils/streakResetScheduler.js");
+const { startKeepAwake } = require("./src/utils/keepAwake.js");
+const mongoose = require("mongoose");
 const recommendationsRoutes = require("./src/routes/recommendations.js");
 const authRoutes = require("./src/routes/authRoutes.js"); // const newsRoutes = require("./src/routes/api/news");
 const profileRoutes = require("./src/routes/profileRoutes.js");
@@ -30,6 +32,7 @@ connectDB()
       console.log(
         "[SERVER] ==================== SERVER STARTUP COMPLETED ===================="
       );
+      startKeepAwake();
     });
   })
   .catch((error) => {
@@ -66,6 +69,13 @@ app.use("/api/articles", articleRoutes);
 
 app.get("/", (req, res) => {
   res.send("server running on port....");
+});
+
+// Health check for the self-ping and the GitHub workflow: 200 only while
+// the database connection is up, so a broken connection shows as a failure.
+app.get("/health", (req, res) => {
+  const dbUp = mongoose.connection.readyState === 1;
+  res.status(dbUp ? 200 : 503).json({ ok: dbUp, db: dbUp ? "up" : "down" });
 });
 
 // app.use("/*", (req, res) => {

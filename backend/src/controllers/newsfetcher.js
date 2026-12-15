@@ -4,7 +4,7 @@ const cron = require("node-cron");
 
 const NewsArticle = require("../models/newsArticles.js");
 const { preprocessArticle } = require("./preprocessArticle");
-const { processArticle } = require("./processArticle");
+const { processArticle, prepareCorpus } = require("./processArticle");
 const { APIKeyManager } = require("../utils/apiKeyManager");
 
 // Initialize API Key Manager
@@ -13,6 +13,7 @@ const apiManager = new APIKeyManager();
 const fetchAndStoreNews = async () => {
   try {
     console.log("📰 Fetching news articles...");
+    await prepareCorpus();
     const keywords = [
       "technology",
       "business",

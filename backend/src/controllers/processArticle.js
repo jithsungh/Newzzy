@@ -6,6 +6,18 @@ const TfIdf = natural.TfIdf;
 let tfidf = new TfIdf();
 const keywordExtractor = new AdvancedKeywordExtractor();
 
+// Builds the TF-IDF corpus from the latest 1,000 stored articles. Called
+// (and awaited) once at the start of each fetch run, so the fallback below
+// scores against a complete corpus. It used to rebuild inside processArticle
+// whenever the corpus held under 1,000 documents, without awaiting the load:
+// with fewer than 1,000 articles stored (the 30-day cleanup keeps it small)
+// that meant a fresh, still-empty corpus for nearly every article.
+const prepareCorpus = async () => {
+  const next = new TfIdf();
+  await addLatestCorpus(next);
+  tfidf = next;
+};
+
 const processArticle = (article, preprocessedText, articleId) => {
   // Use advanced keyword extraction as primary method
   const advancedKeywords = keywordExtractor.extractKeywords(article, 8);
@@ -27,11 +39,6 @@ const processArticle = (article, preprocessedText, articleId) => {
   }
 
   // Fallback to TF-IDF for very short articles or when advanced extraction fails
-  if (tfidf.documents.length < 1000) {
-    tfidf = new TfIdf();
-    addLatestCorpus(tfidf);
-  }
-
   // Add current article
   tfidf.addDocument(preprocessedText, articleId);
 
@@ -114,4 +121,4 @@ const isCommonWord = (word) => {
   return commonWords.includes(word.toLowerCase());
 };
 
-module.exports = { processArticle, tfidf };
+module.exports = { processArticle, prepareCorpus, tfidf };
