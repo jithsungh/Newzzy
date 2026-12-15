@@ -5,6 +5,7 @@ const cors = require("cors");
 const connectDB = require("./src/config/mongo.js");
 const apiKeyRoutes = require("./src/routes/apiKeys.js");
 const { fetchAndStoreNews } = require("./src/controllers/newsfetcher.js");
+const { cleanupOldArticles } = require("./src/controllers/cleanupOldArticles.js");
 // const authRoutes = require("./src/routes/auth");
 // const newsRoutes = require("./src/routes/api/news");
 
@@ -44,6 +45,11 @@ app.get("/run-news-fetcher", async (req, res) => {
     res.status(200).send("✅ News fetched successfully");
     await fetchAndStoreNews();
     console.log("✅ News fetch completed successfully");
+    try {
+      await cleanupOldArticles();
+    } catch (error) {
+      console.error("❌ Article cleanup failed:", error.message);
+    }
   } catch (error) {
     console.error("❌ Error in manual news fetch:", error.message);
     res.status(500).send("❌ News fetch failed");

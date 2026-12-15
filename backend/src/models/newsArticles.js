@@ -67,8 +67,6 @@ newsArticleSchema.index(
   }
 );
 
-// Index for preprocessing operations
-newsArticleSchema.index({ preprocessedContent: 1 }, { sparse: true });
 
 // Partial index for articles needing preprocessing
 newsArticleSchema.index(
