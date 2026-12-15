@@ -2,13 +2,13 @@
 
 <div align="center">
 
-![Newzzy Logo](https://newzzy-six.vercel.app/favicon.ico)
+![Newzzy Logo](https://newzzy.jithsungh.tech/favicon.ico)
 
 Welcome to **Newzzy** – a cutting-edge, full-stack news aggregation and recommendation platform built with the powerful MERN stack! 🚀
 
 _Your gateway to personalized news discovery, reimagined for the modern world_ ✨
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Visit%20Now-brightgreen?style=for-the-badge&logo=vercel)](https://newzzy-six.vercel.app/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Visit%20Now-brightgreen?style=for-the-badge&logo=vercel)](https://newzzy.jithsungh.tech/)
 [![Backend API](https://img.shields.io/badge/Backend%20API-Active-blue?style=for-the-badge&logo=render)](https://newzzy-server-1.onrender.com)
 [![Server](https://img.shields.io/badge/Server-Running-orange?style=for-the-badge&logo=render)](https://newzzy-ynxa.onrender.com)
 
@@ -53,7 +53,7 @@ Built for developers, by developers – Newzzy showcases best practices in full-
 
 ## 🌐 Live Demo
 
-- 🚀 **Frontend:** [newzzy-six.vercel.app](https://newzzy-six.vercel.app/) - _Lightning-fast React app deployed on Vercel_
+- 🚀 **Frontend:** [newzzy.jithsungh.tech](https://newzzy.jithsungh.tech/) - _Lightning-fast React app deployed on Vercel_
 - 🔧 **Server:** [newzzy-ynxa.onrender.com](https://newzzy-ynxa.onrender.com) - _Authentication & user management server_
 - 🗄️ **Backend:** [newzzy-server-1.onrender.com](https://newzzy-server-1.onrender.com) - _Core API & news processing engine_
 
@@ -479,7 +479,7 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 
 ### 🌐 Live Applications
 
-- 🚀 [Frontend Demo](https://newzzy-six.vercel.app/) - Experience the full user interface
+- 🚀 [Frontend Demo](https://newzzy.jithsungh.tech/) - Experience the full user interface
 - 🔧 [Backend API](https://newzzy-server-1.onrender.com) - Core news processing API
 - 🔐 [Server API](https://newzzy-ynxa.onrender.com) - Authentication server
 
