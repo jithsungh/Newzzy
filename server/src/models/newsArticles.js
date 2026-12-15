@@ -82,22 +82,6 @@ newsArticleSchema.index({ keywords: 1, category: 1, pubDate: -1 });
 // Index for source and language combination queries
 newsArticleSchema.index({ source_id: 1, language: 1, pubDate: -1 });
 
-// Text index for full-text search capabilities
-newsArticleSchema.index(
-  {
-    title: "text",
-    description: "text",
-    keywords: "text",
-  },
-  {
-    weights: {
-      title: 10,
-      description: 5,
-      keywords: 8,
-    },
-    name: "article_text_search",
-  }
-);
 
 // Index for country-based filtering - using pubDate for sorting
 newsArticleSchema.index({ country: 1, pubDate: -1 });
@@ -110,7 +94,6 @@ newsArticleSchema.index({ pubDate: 1 }); // Ascending for range queries
 
 // Index for finding articles with missing or empty fields (data quality)
 newsArticleSchema.index({ keywords: 1 }, { sparse: true });
-newsArticleSchema.index({ description: 1 }, { sparse: true });
 newsArticleSchema.index({ image_url: 1 }, { sparse: true });
 
 // Index for link-based deduplication (sparse to handle missing links)
