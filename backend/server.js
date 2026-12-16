@@ -7,6 +7,7 @@ const apiKeyRoutes = require("./src/routes/apiKeys.js");
 const { fetchAndStoreNews } = require("./src/controllers/newsfetcher.js");
 const { cleanupOldArticles } = require("./src/controllers/cleanupOldArticles.js");
 const { requireFetchSecret } = require("./src/middleware/requireFetchSecret.js");
+const { claimFetch, markFetchFinished } = require("./src/controllers/fetchRuns.js");
 // const authRoutes = require("./src/routes/auth");
 // const newsRoutes = require("./src/routes/api/news");
 
@@ -40,24 +41,32 @@ app.get("/", (req, res) => {
   res.send(`server running on port....${process.env.PORT}`);
 });
 
-// Started by .github/workflows/fetch-news.yml every 3 hours. Answers at once
-// (the fetch takes minutes) and refuses a second run while one is going.
-let fetchRunning = false;
+// Started by the API (server/src/utils/fetchTrigger.js) when the news is
+// over 3 hours old, and by .github/workflows/fetch-news.yml as a backup.
+// Answers at once (a fetch takes minutes): 202 when it starts one, 200 when
+// it skips because a fetch started within the last 2.5 hours.
 app.get("/run-news-fetcher", requireFetchSecret, async (req, res) => {
-  if (fetchRunning) {
-    return res.status(409).send("A news fetch is already running");
+  let slot;
+  try {
+    slot = await claimFetch();
+  } catch (error) {
+    console.error("❌ Could not check the last fetch:", error.message);
+    return res.status(500).send("Could not check the last fetch");
   }
-  fetchRunning = true;
+  if (!slot.claimed) {
+    const at = slot.lastStartedAt ? slot.lastStartedAt.toISOString() : "unknown";
+    console.log(`⏭️ Fetch skipped: the last one started at ${at}`);
+    return res.status(200).send(`Skipped: the last fetch started at ${at}`);
+  }
   res.status(202).send("News fetch started");
   try {
     console.log("🔄 Running news fetch...");
     await fetchAndStoreNews();
     console.log("✅ News fetch completed successfully");
     await cleanupOldArticles();
+    await markFetchFinished();
   } catch (error) {
     console.error("❌ News fetch or cleanup failed:", error.message);
-  } finally {
-    fetchRunning = false;
   }
 });
 

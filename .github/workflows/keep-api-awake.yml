@@ -3,14 +3,17 @@ name: API wake-up and health check
 # The API (newzzy-ynxa) keeps itself awake from 07:00 to 01:00 IST by
 # pinging its own /health (server/src/utils/keepAwake.js) and sleeps
 # overnight to stay inside Render's 750 free hours a month. A sleeping
-# instance cannot wake itself, so this wakes it at 06:50 IST, then checks
+# instance cannot wake itself, so this wakes it at 06:53 IST, then checks
 # it every hour while it should be up. /health is 200 only while the
 # database is connected. A failed run makes GitHub email the repository
 # owner, which is the alert that the site is down.
 on:
   schedule:
-    - cron: "20 1 * * *"   # 06:50 IST: wake up
-    - cron: "5 2-19 * * *" # 07:35 to 00:35 IST: hourly check
+    # Minutes are off the hour, when GitHub drops the most scheduled runs
+    # (it skipped most of them on 2026-12-16). Each hourly check also wakes
+    # the API, so a dropped 06:53 wake-up costs at most an hour.
+    - cron: "23 1 * * *"    # 06:53 IST: wake up
+    - cron: "41 2-18 * * *" # 08:11 to 00:11 IST: hourly check
   workflow_dispatch:
 
 jobs:

@@ -5,6 +5,7 @@ const cors = require("cors");
 const connectDB = require("./src/config/mongo.js");
 const { scheduleStreakReset } = require("./src/utils/streakResetScheduler.js");
 const { startKeepAwake } = require("./src/utils/keepAwake.js");
+const { startFetchTrigger, lastFetchStartedAt } = require("./src/utils/fetchTrigger.js");
 const mongoose = require("mongoose");
 const recommendationsRoutes = require("./src/routes/recommendations.js");
 const authRoutes = require("./src/routes/authRoutes.js"); // const newsRoutes = require("./src/routes/api/news");
@@ -33,6 +34,7 @@ connectDB()
         "[SERVER] ==================== SERVER STARTUP COMPLETED ===================="
       );
       startKeepAwake();
+      startFetchTrigger();
     });
   })
   .catch((error) => {
@@ -71,11 +73,24 @@ app.get("/", (req, res) => {
   res.send("server running on port....");
 });
 
-// Health check for the self-ping and the GitHub workflow: 200 only while
+// Health check for the self-ping and the GitHub workflows: 200 only while
 // the database connection is up, so a broken connection shows as a failure.
-app.get("/health", (req, res) => {
+// lastFetchStartedAt lets fetch-news.yml skip waking the fetcher when the
+// news is already fresh.
+app.get("/health", async (req, res) => {
   const dbUp = mongoose.connection.readyState === 1;
-  res.status(dbUp ? 200 : 503).json({ ok: dbUp, db: dbUp ? "up" : "down" });
+  if (!dbUp) return res.status(503).json({ ok: false, db: "down" });
+  let lastFetch = null;
+  try {
+    lastFetch = await lastFetchStartedAt();
+  } catch (err) {
+    console.error("[HEALTH] Could not read the last fetch time:", err.message);
+  }
+  res.json({
+    ok: true,
+    db: "up",
+    lastFetchStartedAt: lastFetch ? lastFetch.toISOString() : null,
+  });
 });
 
 // app.use("/*", (req, res) => {

@@ -1,14 +1,16 @@
-name: Fetch news
+name: Fetch news (backup)
 
-# The fetcher (newzzy-server-1) only fetches when /run-news-fetcher is
-# called. It is a separate Render service on purpose: keyword extraction is
-# CPU work that would stall the API's requests on a free instance. It sleeps
-# between runs; this request wakes it, and its 30-day cleanup runs after
-# each fetch. Every 3 hours is ~120 newsdata.io requests a day.
+# The API starts a fetch itself whenever the news is over 3 hours old
+# (server/src/utils/fetchTrigger.js), but only while it is awake, 07:00 to
+# 01:00 IST. This workflow covers the night and backs the API up by day.
+# GitHub's schedule is not reliable on its own: on 2026-12-16 it ran 1 of
+# 5 runs. Minutes are off the hour, when GitHub drops the most runs.
+# The fetcher skips any trigger within 2.5 hours of its last start.
 # A failed run makes GitHub email the repository owner.
 on:
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "13 22 * * *"   # 03:43 IST, API asleep: go straight to the fetcher
+    - cron: "13 7,13 * * *" # 12:43 and 18:43 IST: only if the news is stale
   workflow_dispatch:
 
 jobs:
@@ -16,20 +18,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Skip if the API reports a recent fetch (daytime runs)
+        id: fresh
+        if: github.event.schedule == '13 7,13 * * *'
+        run: |
+          # Asking the API (awake by day) avoids waking the fetcher for nothing.
+          last=$(curl --silent --max-time 90 --retry 3 --retry-delay 20 \
+            https://newzzy-ynxa.onrender.com/health | jq -r '.lastFetchStartedAt // empty')
+          echo "last fetch started: ${last:-unknown}"
+          if [ -n "$last" ] && [ $(( $(date +%s) - $(date -d "$last" +%s) )) -lt 12600 ]; then
+            echo "fresh=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Wake the fetcher and start a fetch
+        if: steps.fresh.outputs.fresh != 'true'
         env:
           FETCH_SECRET: ${{ secrets.FETCH_SECRET }}
         run: |
           # The first request can take ~1 min while the instance starts.
-          # 202 = started; 409 = a run is already going (an earlier attempt
-          # here may have started it before timing out).
+          # 202 = started; 200 = skipped, a fetch started recently.
           for attempt in 1 2 3 4 5 6; do
             code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
               --max-time 120 -H "Authorization: Bearer ${FETCH_SECRET}" \
               https://newzzy-server-1.onrender.com/run-news-fetcher || true)
             echo "attempt $attempt: HTTP $code"
             case "$code" in
-              202|409) exit 0 ;;
+              200|202) exit 0 ;;
               401) echo "::error::FETCH_SECRET does not match the fetcher's"; exit 1 ;;
             esac
             sleep 20
